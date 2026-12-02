@@ -260,4 +260,35 @@ if (full !== "[\"pages/api/report.ts\",\"src/app/server.ts\"]") throw new Error(
 if (JSON.stringify(r.auth_check_removed) !== "[\"src/app/server.ts\"]") throw new Error("auth_check_removed: " + r.auth_check_removed);
 ' "$RUN" || fail "deletion-only edits"
 
+# ---- path-variable routing (const path = url.pathname; if (method === "POST" && path === "/x")): one new
+#      line in a handler that reads the request is a route change. A filesystem check in a handler, and a URL
+#      classifier in a file that never reads the request, are not.
+git checkout -q -b pathbase main && mkdir -p src/handlers src/lib
+for n in eq match test case; do
+  printf 'export async function handle(request, env) {\n  const path = new URL(request.url).pathname.replace(/\\/+$/, "");\n  const method = request.method.toUpperCase();\n  switch (path) {\n    case "/health":\n      return new Response("ok");\n  }\n  return new Response("not found", { status: 404 });\n}\n' > "src/handlers/items-$n.js"
+done
+printf 'export async function upload(request, env) {\n  if (request.method !== "PUT") return new Response("method not allowed", { status: 405 });\n  const path = await saveBody(request, env);\n  return new Response("ok");\n}\n' > src/handlers/upload.js
+printf 'export function platformOf(link) {\n  const { hostname, pathname } = new URL(link);\n  return "web";\n}\n' > src/lib/platform.js
+git add . && git commit -qm pathbase
+git checkout -q -b pathpr
+addline() { # addline <file> <after-regex> <line>
+  node -e 'const fs=require("fs"); const [f,re,l]=process.argv.slice(1); const s=fs.readFileSync(f,"utf8").split("\n"); const i=s.findIndex(x=>new RegExp(re).test(x)); s.splice(i+1,0,l); fs.writeFileSync(f,s.join("\n"));' "$@"
+}
+addline src/handlers/items-eq.js 'const method' '  if (method === "POST" && path === "/api/items") return new Response("created", { status: 201 });'
+addline src/handlers/items-match.js 'const method' '  if (method === "GET" && path.match(/^\/api\/items\/([\w-]+)$/)) return new Response("item");'
+addline src/handlers/items-test.js 'const method' '  if (method === "DELETE" && /^\/api\/items\/[\w-]+$/.test(path)) return new Response(null, { status: 204 });'
+addline src/handlers/items-case.js 'switch \(path\)' '    case "/api/items": return new Response("items");'
+addline src/handlers/upload.js 'saveBody' "  if (!path.startsWith('/tmp')) throw new Error(\"unexpected upload path\");"
+addline src/handlers/upload.js 'saveBody' '  if (path === "/var/uploads") return new Response("no", { status: 400 });'
+addline src/lib/platform.js 'new URL' '  if (hostname === "store.example.com" && pathname.startsWith("/apps/")) return "app";'
+git commit -qam pathpr
+MB8=$(git merge-base pathbase HEAD); git diff --name-only "$MB8" HEAD > "$RUN/full-changed-files.txt" && cp "$RUN/full-changed-files.txt" "$RUN/changed-files.txt"
+MB="$MB8" scan
+node -e '
+const r = require(process.argv[1] + "/endpoint-auth-result.json");
+const want = ["src/handlers/items-case.js", "src/handlers/items-eq.js", "src/handlers/items-match.js", "src/handlers/items-test.js"];
+const got = JSON.stringify([...r.route_files_full].sort());
+if (got !== JSON.stringify(want)) throw new Error("route_files_full: " + got + " != " + JSON.stringify(want));
+' "$RUN" || fail "path-variable routing"
+
 echo "endpoint-auth e2e: OK"

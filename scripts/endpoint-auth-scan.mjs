@@ -267,6 +267,20 @@ const ROUTE_OBJECT = [
 const OUTBOUND_CALL = /\b\w*(request|fetch|client|axios)\s*\(\s*([\w.$]+\s*,\s*)?\{[^}]*\bmethods?\s*:/i;
 const isRouteLine = (l) =>
   ROUTE_LINE.some((re) => re.test(l)) || (ROUTE_OBJECT.some((re) => re.test(l)) && !OUTBOUND_CALL.test(l));
+// Path-variable routing: const path = url.pathname; if (method === 'POST' && path === '/v1/items') ...
+// Counts only in files that read the incoming request (READS_REQUEST), so URL classifiers,
+// outbound clients, mocks and front-end routers that compare a `path` don't trigger the review.
+const PATH_ROUTE_LINE = [
+  // path === '/v1/items'. Needs '/' + a word char, ':' or '*' (a bare '/' is too generic); filesystem roots (/tmp, /var/...) don't count.
+  /\b(path|pathname|route|p)\s*={2,3}\s*['"`]\/(?!(tmp|var|usr|etc|proc|mnt|Users|Volumes)(\/|['"`]))[\w:*]/,
+  // path.match(/^\/v1\/items\/(\w+)$/) / path.startsWith('/v1/')
+  /\b(path|pathname|route|p)\.(match|startsWith|startswith)\s*\(\s*(\/\^\\\/\w|['"`]\/(?!(tmp|var|usr|etc|proc|mnt|Users|Volumes)(\/|['"`]))\w)/,
+  // /^\/v1\/items$/.test(path)
+  /\/\^\\\/\w.*\.test\(\s*(path|pathname|route|p)\s*\)/,
+  // switch (path) { case '/v1/items': ... }
+  /^\s*case\s+['"`]\/[\w:*]/,
+];
+const READS_REQUEST = /\b(request|req|ctx)\.(url|method|path|nextUrl)\b|\bself\.path\b|\bc\.req\b/;
 const ROUTE_PATH = /(^|\/)(pages\/api\/|app\/(.*\/)?route\.[cm]?[jt]sx?$)/;
 // Removed auth checks: deleting `app.use(requireUser)`, `if (!req.user) return 401` or a guard
 // decorator adds no route line but can make existing endpoints public. A deleted (or changed)
@@ -289,7 +303,9 @@ for (const file of codeFiles) {
   if (!a) continue;
   const removesAuth = a.removed.some(isAuthCheckLine);
   if (removesAuth) authCheckRemoved.push(file);
-  if (ROUTE_PATH.test(file) || removesAuth || a.text.some(isRouteLine) || ROUTE_TABLE.test(a.text.join('\n')))
+  const pathRouting =
+    a.text.some((l) => PATH_ROUTE_LINE.some((re) => re.test(l))) && READS_REQUEST.test(fs.readFileSync(file, 'utf8'));
+  if (ROUTE_PATH.test(file) || removesAuth || a.text.some(isRouteLine) || ROUTE_TABLE.test(a.text.join('\n')) || pathRouting)
     routeFilesFull.push(file);
 }
 

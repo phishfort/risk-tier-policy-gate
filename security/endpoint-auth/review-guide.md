@@ -5,7 +5,7 @@ Read by the AI endpoint reviewer in the endpoint auth gate. Humans can use it to
 ## What counts as an endpoint
 
 Count anything reachable over the network that runs code on request:
-- Worker `fetch` handlers and the routes they dispatch (`url.pathname === ...`)
+- Worker `fetch` handlers and the routes they dispatch (`url.pathname === ...`, or a path variable: `const path = url.pathname; if (method === 'POST' && path === '/v1/items')`, `path.match(/^\/v1\/items\/(\w+)$/)`, `switch (path) { case '/v1/items': ... }`)
 - Hono, Express, itty and FastAPI/Flask routes
 - Next.js `pages/api/*` and `app/**/route.ts` handlers, and server actions
 - tRPC procedures
