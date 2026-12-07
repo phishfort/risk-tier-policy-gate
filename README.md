@@ -55,6 +55,12 @@ To ensure release PRs like `develop -> main` are covered org-wide, target these 
 
 This avoids gaps in repos where `develop`/`development` is the default branch.
 
+## Optional smaller runner
+
+To use `ubuntu-slim`, set the `RISK_TIER_USE_UBUNTU_SLIM` repository variable to `true` under **Settings → Secrets and variables → Actions → Variables** in the enrolled repository. The default runner is `ubuntu-latest`.
+
+To roll back, set the repository variable to `false`. The next classifier run uses `ubuntu-latest`.
+
 ## Modifying the policy
 
 - **Deterministic rules** (file patterns): edit [`config/risk-rules.json`](config/risk-rules.json)

@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   classify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RISK_TIER_USE_UBUNTU_SLIM == 'true' && 'ubuntu-slim' || 'ubuntu-latest' }}
     timeout-minutes: 10
 
     steps:
