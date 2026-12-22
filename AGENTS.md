@@ -30,7 +30,7 @@ risk-tier-conditions.md ← policy doc Claude reads for non-deterministic classi
 
 ## Org Ruleset Setup
 
-Configured at: `github.com/organizations/phishfort/settings/rules/13230835`
+Configured in the organization settings, under Rules → Rulesets.
 
 - Ruleset name: `org-level-risk-tier`
 - Enforcement: active
@@ -51,7 +51,7 @@ Branch targeting is intentionally broad to avoid coverage gaps in mixed branch-s
 
 - **Reusable workflows don't work cross-repo** for private caller repos (even calling public reusable workflows). All steps are inlined in `risk-tier-required.yml`.
 - **This repo must stay public** — `actions/checkout` in the required workflow checks out this repo; private repos can't checkout other private repos without a PAT.
-- **Fork repos** (like `partner-sharing-service`) can't use `secrets: inherit` with cross-repo reusable workflows. Use explicit secret passing if ever re-adding the reusable workflow.
+- **Fork repos** can't use `secrets: inherit` with cross-repo reusable workflows. Use explicit secret passing if ever re-adding the reusable workflow.
 - Secret name is `CLAUDE_CODE_OAUTH_TOKEN` (org-level secret, visibility: private repos).
 - `claude-code-action@v1` requires `id-token: write` permission for OIDC exchange.
 - `claude-code-action@v1` input is `claude_code_oauth_token` (not `claude_access_token`).
