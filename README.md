@@ -41,7 +41,7 @@ risk-tier-conditions.md                   ← full policy Claude reads for class
 ## Enrolling a new repo
 
 1. Get the repo ID: `gh api repos/phishfort/REPO_NAME --jq '.id'`
-2. Add it to the [org ruleset](https://github.com/organizations/phishfort/settings/rules/13230835) target list
+2. Add it to the org ruleset target list
 3. Ensure ruleset branch targeting includes `Default`, `main`, and `master` (for mixed repos where `develop` may be default)
 4. Done — next PR on that repo will be classified automatically
 
